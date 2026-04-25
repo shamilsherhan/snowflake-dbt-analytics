@@ -1,0 +1,2 @@
+dbt-snowflake>=1.7.0,<2.0.0
+dbt-utils>=1.1.0

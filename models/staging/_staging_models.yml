@@ -1,0 +1,156 @@
+version: 2
+
+sources:
+  - name: raw
+    database: "{{ env_var('SNOWFLAKE_DATABASE', 'ANALYTICS') }}"
+    schema: RAW
+    description: Raw supply chain data ingested from operational systems.
+    tables:
+      - name: orders
+        description: Raw purchase orders from the ERP system.
+      - name: products
+        description: Raw product master data.
+      - name: suppliers
+        description: Raw supplier master data.
+      - name: inventory
+        description: Raw inventory movement records from the WMS.
+
+models:
+  - name: stg_orders
+    description: Cleaned and standardized purchase orders. Columns renamed to snake_case, types cast, and null order IDs filtered out.
+    columns:
+      - name: order_id
+        description: Unique identifier for each order.
+        tests:
+          - unique
+          - not_null
+      - name: product_id
+        description: Foreign key to the product ordered.
+        tests:
+          - not_null
+      - name: supplier_id
+        description: Foreign key to the supplier fulfilling the order.
+        tests:
+          - not_null
+      - name: order_date
+        description: Date the order was placed.
+        tests:
+          - not_null
+      - name: order_quantity
+        description: Number of units ordered.
+        tests:
+          - not_null
+      - name: order_status
+        description: Current status of the order.
+        tests:
+          - accepted_values:
+              values: ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+      - name: unit_price_cents
+        description: Unit price in cents.
+      - name: discount_cents
+        description: Discount amount in cents.
+      - name: expected_delivery_date
+        description: Expected delivery date for the order.
+      - name: actual_delivery_date
+        description: Actual delivery date (null if not yet delivered).
+      - name: order_notes
+        description: Free-text notes attached to the order.
+      - name: created_at
+        description: Timestamp when the record was created in the source system.
+      - name: updated_at
+        description: Timestamp when the record was last updated in the source system.
+
+  - name: stg_products
+    description: Cleaned and standardized product master data. Boolean flags normalized, types cast.
+    columns:
+      - name: product_id
+        description: Unique identifier for each product.
+        tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: Display name of the product.
+        tests:
+          - not_null
+      - name: sku
+        description: Stock keeping unit code.
+        tests:
+          - unique
+          - not_null
+      - name: category_id
+        description: Foreign key to the product category.
+      - name: unit_price_cents
+        description: Standard unit price in cents.
+      - name: weight_kg
+        description: Product weight in kilograms.
+      - name: unit_of_measure
+        description: Unit of measure (e.g., EACH, KG, LITER).
+      - name: is_active
+        description: Whether the product is currently active.
+        tests:
+          - not_null
+      - name: created_at
+        description: Timestamp when the record was created.
+      - name: updated_at
+        description: Timestamp when the record was last updated.
+
+  - name: stg_suppliers
+    description: Cleaned and standardized supplier master data. Contact details trimmed, country codes uppercased.
+    columns:
+      - name: supplier_id
+        description: Unique identifier for each supplier.
+        tests:
+          - unique
+          - not_null
+      - name: supplier_name
+        description: Name of the supplier company.
+        tests:
+          - not_null
+      - name: contact_name
+        description: Primary contact person at the supplier.
+      - name: country_code
+        description: ISO country code of the supplier.
+      - name: country
+        description: Full country name.
+      - name: region
+        description: Geographic region (e.g., North America, EMEA, APAC).
+      - name: lead_time_days
+        description: Average lead time in days for this supplier.
+      - name: supplier_rating
+        description: Supplier quality rating from 0.00 to 5.00.
+      - name: is_active
+        description: Whether the supplier is currently active.
+        tests:
+          - not_null
+
+  - name: stg_inventory
+    description: Cleaned and standardized inventory movement records. Movement types uppercased.
+    columns:
+      - name: inventory_id
+        description: Unique identifier for each inventory movement record.
+        tests:
+          - unique
+          - not_null
+      - name: product_id
+        description: Foreign key to the product.
+        tests:
+          - not_null
+      - name: warehouse_location
+        description: Warehouse or bin location.
+      - name: movement_type
+        description: Type of inventory movement.
+        tests:
+          - accepted_values:
+              values: ['RECEIPT', 'SHIPMENT', 'ADJUSTMENT', 'RETURN', 'TRANSFER']
+      - name: quantity_changed
+        description: Quantity added or removed (positive for inbound, negative for outbound).
+        tests:
+          - not_null
+      - name: quantity_on_hand
+        description: Running quantity on hand after this movement.
+      - name: movement_date
+        description: Date the movement occurred.
+        tests:
+          - not_null
+      - name: reference_number
+        description: Reference document number (e.g., PO number, shipment ID).

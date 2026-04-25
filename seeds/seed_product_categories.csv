@@ -1,0 +1,11 @@
+category_id,category_name,department
+1,Raw Materials,Procurement
+2,Packaging,Procurement
+3,Finished Goods,Production
+4,Spare Parts,Maintenance
+5,Chemicals,Procurement
+6,Electronics,Production
+7,Textiles,Production
+8,Office Supplies,Administration
+9,Safety Equipment,Operations
+10,Tools,Maintenance
